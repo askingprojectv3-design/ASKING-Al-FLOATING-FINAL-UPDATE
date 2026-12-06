@@ -1,0 +1,43 @@
+name: Build AskingAI Final
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # Folder proyek dicari otomatis (di root repo atau di dalam subfolder)
+      - name: Cari folder proyek
+        id: proj
+        run: |
+          f=$(find . -name settings.gradle -not -path './.git/*' | head -n 1)
+          echo "dir=$(dirname "$f")" >> "$GITHUB_OUTPUT"
+
+      - name: Build APK
+        working-directory: ${{ steps.proj.outputs.dir }}
+        run: gradle assembleDebug --stacktrace
+
+      - name: Ganti nama APK
+        run: |
+          mkdir -p out
+          cp $(find . -path '*/build/outputs/apk/debug/*.apk' | head -n 1) out/AskingAI-final.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AskingAI-final
+          path: out/AskingAI-final.apk
